@@ -461,3 +461,30 @@ def test_no_extensions__toml(tmp_path, monkeypatch):
     config_path.write_text("extensions = []")
     assert run((str(tmp_path),), cache_toml=False) == 0
     assert file1_path.read_text() == unformatted
+
+
+def test_mdrenderer_with_plugins(monkeypatch):
+    """Test using plugins with MDRenderer."""
+    monkeypatch.setitem(PARSER_EXTENSIONS, "table", TablePlugin)
+    monkeypatch.setitem(CODEFORMATTERS, "json", JSONFormatterPlugin.format_json)
+
+    unformatted = '|a|b|\n|-|-|\n|c|d|\n\n```json\n{"a":"b"}\n```\n'
+
+    plugin = PARSER_EXTENSIONS["table"]
+    mdit = MarkdownIt(renderer_cls=MDRenderer)
+    mdit.options["store_labels"] = True
+    mdit.options["parser_extension"] = [plugin]
+    plugin.update_mdit(mdit)
+    assert mdit.render(unformatted) == 'dummy 21\n\n```json\n{"a":"b"}\n```\n'
+
+    env: dict = {}
+    tokens = mdit.parse(unformatted, env)
+    rendered = MDRenderer().render(
+        tokens,
+        {
+            "parser_extension": [plugin],
+            "codeformatters": {"json": CODEFORMATTERS["json"]},
+        },
+        env,
+    )
+    assert rendered == 'dummy 21\n\n```json\n{\n  "a": "b"\n}\n```\n'

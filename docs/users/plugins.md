@@ -177,3 +177,39 @@ Explore mdformat's [GitHub topic](https://github.com/topics/mdformat) for more.
     <td>Render <a href="https://mdformat.readthedocs.io/en/stable/users/style.html#thematic-breaks">thematic breaks</a> using three dashes instead of 70 underscores</td>
   </tr>
 </table>
+
+## Using plugins with `MDRenderer`
+
+When using `mdformat.renderer.MDRenderer` directly with `markdown-it-py`, pass parser extension plugins in `options["parser_extension"]` and call each plugin's `update_mdit` method on the `MarkdownIt` parser instance. Set `options["store_labels"] = True` so reference link and image labels are preserved during rendering.
+
+```python
+from markdown_it import MarkdownIt
+from mdformat.plugins import PARSER_EXTENSIONS
+from mdformat.renderer import MDRenderer
+
+plugin = PARSER_EXTENSIONS["tables"]
+mdit = MarkdownIt(renderer_cls=MDRenderer)
+mdit.options["store_labels"] = True
+mdit.options["parser_extension"] = [plugin]
+plugin.update_mdit(mdit)
+
+formatted = mdit.render(unformatted)
+```
+
+If you already have parsed tokens from `MarkdownIt`, pass the enabled plugins via the `options` mapping to `MDRenderer.render`:
+
+```python
+from mdformat.plugins import CODEFORMATTERS, PARSER_EXTENSIONS
+from mdformat.renderer import MDRenderer
+
+env = {}
+tokens = mdit.parse(unformatted, env)
+rendered = MDRenderer().render(
+    tokens,
+    {
+        "parser_extension": [PARSER_EXTENSIONS["tables"]],
+        "codeformatters": {"python": CODEFORMATTERS["python"]},
+    },
+    env,
+)
+```
