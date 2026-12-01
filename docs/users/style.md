@@ -91,6 +91,9 @@ Indented code blocks are reformatted as fenced code blocks.
 Fenced code blocks are preferred because they allow setting an info string,
 which indented code blocks do not support.
 
+Backtick fences are used unless the info string contains a backtick, in which case tilde fences are used.
+Fence length is normalized to the minimum required length (at least 3 characters, or one more than the longest consecutive sequence of that fence character in the code block).
+
 ## Code spans
 
 Length of a code span starting/ending backtick string is reduced to minimum.
@@ -120,6 +123,7 @@ Output:
 ## Inline links
 
 Redundant angle brackets surrounding a link destination will be removed.
+Non-ASCII and unsafe URI characters in link destinations are percent-encoded.
 
 Input:
 
@@ -135,17 +139,19 @@ Output:
 
 ## Reference links
 
-All link reference definitions are moved to the bottom of the document,
-sorted by label. Unused and duplicate references are removed.
+All link reference definitions are moved to the bottom of the document
+and sorted by label.
+Reference labels are converted to lowercase,
+and unused or duplicate definitions are removed.
 
 Input:
 
 ```markdown
-[dupe ref]: https://gitlab.com
+[Dupe Ref]: https://gitlab.com
 [dupe ref]: link1
 [unused ref]: link2
 
-Here's a link to [GitLab][dupe ref]
+Here's a link to [GitLab][Dupe Ref]
 ```
 
 Output:
@@ -220,3 +226,11 @@ Output:
 Hard line break is here:\
 Can you see it?
 ```
+
+## Character references and escapes
+
+Outside code blocks and code spans,
+HTML named entities and numeric character references (such as `&#128513;` or `&rarr;`) are decoded to their corresponding Unicode characters,
+except when numeric references preserve leading or trailing paragraph whitespace or consecutive newlines.
+Unnecessary backslash escapes are removed.
+Parser extension and code formatter plugins may apply additional formatting rules to extended syntax.
