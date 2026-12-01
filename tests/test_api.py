@@ -64,6 +64,20 @@ def test_output_is_equal(input_):
 
 
 @pytest.mark.parametrize(
+    "md",
+    [
+        "![Stack and heap with a `Box`](images/image-2.png)\n",
+        "![foo `[bar]` baz](img.png)\n",
+        "![foo `` `bar` `` baz](img.png)\n",
+    ],
+)
+def test_image_alt_code_inline(md):
+    output = mdformat.text(md)
+    assert is_md_equal(md, output)
+    assert output == md
+
+
+@pytest.mark.parametrize(
     "input_",
     [
         pytest.param("\x1c\n\na"),
