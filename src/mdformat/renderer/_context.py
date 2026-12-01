@@ -128,8 +128,16 @@ def text(node: RenderTreeNode, context: RenderContext) -> str:
     # This escape has to be first, else we start multiplying backslashes.
     text = text.replace("\\", "\\\\")
 
-    text = escape_asterisk_emphasis(text)  # Escape emphasis/strong marker.
-    text = escape_underscore_emphasis(text)  # Escape emphasis/strong marker.
+    prev_is_ws = (
+        node.previous_sibling is not None and node.previous_sibling.type == "softbreak"
+    )
+    next_is_ws = node.next_sibling is not None and node.next_sibling.type == "softbreak"
+    text = escape_asterisk_emphasis(
+        text, prev_is_ws=prev_is_ws, next_is_ws=next_is_ws
+    )  # Escape emphasis/strong marker.
+    text = escape_underscore_emphasis(
+        text, prev_is_ws=prev_is_ws, next_is_ws=next_is_ws
+    )  # Escape emphasis/strong marker.
     # Escape link label and link ref enclosures
     text = escape_square_brackets(text, context.env["used_refs"])
     text = escape_less_than_sign(text)  # Escape URI enclosure and HTML.

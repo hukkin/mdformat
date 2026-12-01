@@ -90,6 +90,24 @@ def test_api_options():
     assert mdformat.text(non_numbered, options={"number": True}) == numbered
 
 
+@pytest.mark.parametrize(
+    "md,wrap",
+    [
+        ("A * * b\n", 5),
+        ("A * * * * * * b\n", 5),
+        ("_ _ _ _ a\n\na------\n\n---a---\n", 5),
+        ("_ _ _ _ a\n\na------\n\n---a---\n", 8),
+        ("a _ _ _ _ _ _ b\n", 5),
+        ("a _ _ _ _ _ _ b\n", 7),
+    ],
+)
+def test_wrap_idempotency(md, wrap):
+    first_pass = mdformat.text(md, options={"wrap": wrap})
+    second_pass = mdformat.text(first_pass, options={"wrap": wrap})
+    assert is_md_equal(md, first_pass, options={"wrap": wrap})
+    assert first_pass == second_pass
+
+
 def test_eol__lf(tmp_path):
     file_path = tmp_path / "test.md"
     file_path.write_bytes(b"Oi\r\n")
