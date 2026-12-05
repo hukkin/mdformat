@@ -76,6 +76,13 @@ def test_cases_found_by_fuzzer(input_):
     assert is_md_equal(input_, output)
 
 
+def test_unclosed_fence_at_end_of_file():
+    input_ = "```python\nprint(1)"
+    output = mdformat.text(input_)
+    assert output == "```python\nprint(1)\n```\n"
+    assert is_md_equal(input_, output)
+
+
 def test_api_options():
     non_numbered = """\
 0. a

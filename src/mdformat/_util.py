@@ -97,6 +97,7 @@ def is_md_equal(
         # Strip insignificant paragraph leading/trailing whitespace
         html = html.replace("<p> ", "<p>")
         html = html.replace(" </p>", "</p>")
+        html = html.replace(" </code></pre>", "</code></pre>")
 
         # Also remove whitespace preceding opening tags, and trailing
         # closing tags, so that we can safely remove empty paragraphs
