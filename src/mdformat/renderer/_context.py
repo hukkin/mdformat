@@ -182,9 +182,9 @@ def fence(node: RenderTreeNode, context: RenderContext) -> str:
             if filename:
                 warn_msg += f". Filename: {filename}"
             LOGGER.warning(warn_msg)
-        else:
-            if code_block and code_block[-1] != "\n":
-                code_block += "\n"
+
+    if code_block and code_block[-1] != "\n":
+        code_block += "\n"
 
     # The code block must not include as long or longer sequence of `fence_char`s
     # as the fence string itself
