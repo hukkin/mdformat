@@ -239,6 +239,7 @@ def _render_inline_as_text(node: RenderTreeNode, context: RenderContext) -> str:
         lambda: make_render_children(""),
         {
             "text": text_renderer,
+            "text_special": text_renderer,
             "image": image_renderer,
             "link": link,
             "softbreak": softbreak,
