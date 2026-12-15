@@ -64,6 +64,25 @@ def test_output_is_equal(input_):
 
 
 @pytest.mark.parametrize(
+    "char",
+    [
+        pytest.param("\u2028"),  # LINE SEPARATOR
+        pytest.param("\u2029"),  # PARAGRAPH SEPARATOR
+        pytest.param("\x85"),  # NEXT LINE (NEL)
+        pytest.param("\x1c"),  # INFORMATION SEPARATOR FOUR
+        pytest.param("\x1f"),  # INFORMATION SEPARATOR ONE
+    ],
+)
+def test_keep_non_whitespace_at_line_edges(char):
+    """Characters that `str.isspace()` reports but CommonMark does not treat as
+    whitespace must not be stripped from a paragraph line edge."""
+    input_ = f"a{char}\nb{char}\nc"
+    output = mdformat.text(input_)
+    assert output == f"{input_}\n"
+    assert is_md_equal(input_, output)
+
+
+@pytest.mark.parametrize(
     "input_",
     [
         pytest.param("\x1c\n\na"),
