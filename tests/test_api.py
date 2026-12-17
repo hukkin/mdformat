@@ -46,6 +46,13 @@ def test_fmt_string():
     assert mdformat.text(UNFORMATTED_MARKDOWN) == FORMATTED_MARKDOWN
 
 
+def test_image_alt_text_keeps_code_span_content():
+    # The content of a code span in image alt text was dropped (issue #414)
+    input_ = "![Stack and heap with a `Box`](images/image-2.png)\n"
+    expected = "![Stack and heap with a Box](images/image-2.png)\n"
+    assert mdformat.text(input_) == expected
+
+
 @pytest.mark.parametrize(
     "input_",
     [
