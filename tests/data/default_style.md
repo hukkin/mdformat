@@ -456,15 +456,6 @@ sort digit references numerically
 [🤪]: .
 .
 
-Unicode space (U+3000) after heading
-.
-# hoge
-　
-
-.
-# hoge
-.
-
 Square bracket escapes
 .
 [no-escape]no [no-escape] no [\[\]](/url)

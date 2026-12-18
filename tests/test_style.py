@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from markdown_it import MarkdownIt
 from markdown_it.utils import read_fixture_file
 import pytest
 
@@ -28,3 +29,16 @@ def test_style(fixture_file, options, tmp_path):
             print("Formatted (unexpected) Markdown below:")
             print(md_new)
         assert md_new == expected
+
+
+def test_ideographic_space_after_heading(tmp_path):
+    text = "# hoge\n\u3000\n\n"
+    # markdown-it-py 4.4.0 started preserving U+3000 in paragraphs.
+    expected = "# hoge\n"
+    if "\u3000" in MarkdownIt().render(text):
+        expected += "\n&#12288;\n"
+
+    file_path = tmp_path / "test.md"
+    file_path.write_bytes(text.encode())
+    assert mdformat._cli.run([str(file_path)]) == 0
+    assert file_path.read_bytes() == expected.encode()
