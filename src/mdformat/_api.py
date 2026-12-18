@@ -49,7 +49,11 @@ def file(
     extensions: Iterable[str] = (),
     codeformatters: Iterable[str] = (),
 ) -> None:
-    """Format a Markdown file in place."""
+    """Format a Markdown file in place.
+
+    If the "check" option is True, do not modify the file.
+    Raise a ValueError if the file is not formatted already.
+    """
     f = Path(f)
     try:
         is_file = f.is_file()
@@ -73,4 +77,6 @@ def file(
     )
     formatted_md = formatted_md.replace("\n", newline)
     if formatted_md != original_md:
+        if options.get("check", False):
+            raise ValueError(f'Cannot format "{f}". It is not formatted.')
         f.write_bytes(formatted_md.encode())
