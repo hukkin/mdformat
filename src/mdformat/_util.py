@@ -10,6 +10,8 @@ import mdformat.plugins
 
 if TYPE_CHECKING:
     from markdown_it import MarkdownIt
+    from markdown_it.rules_core import StateCore
+    from markdown_it.token import Token
 
 NULL_CTX = nullcontext()
 EMPTY_MAP: MappingProxyType = MappingProxyType({})
@@ -17,6 +19,34 @@ EMPTY_MAP: MappingProxyType = MappingProxyType({})
 RE_NEWLINES = re.compile(r"\r\n|\r|\n")
 RE_HTML_START_SPACE_PREFIX = re.compile(r" (<[a-zA-Z][-a-zA-Z0-9]*>)")
 RE_HTML_END_SPACE_SUFFIX = re.compile(r"(</[a-zA-Z][-a-zA-Z0-9]*>) ")
+
+
+def _join_text_tokens(tokens: list[Token]) -> list[Token]:
+    new_tokens: list[Token] = []
+    for token in tokens:
+        if token.children:
+            token.children = _join_text_tokens(token.children)
+        if token.type == "text_special":
+            token.type = "text"
+        if token.type == "text" and new_tokens and new_tokens[-1].type == "text":
+            new_tokens[-1].content += token.content
+        else:
+            new_tokens.append(token)
+    return new_tokens
+
+
+def _join_nested_text_tokens(state: StateCore) -> None:
+    """Convert `text_special` to `text` and merge adjacent `text` tokens.
+
+    Recurses into nested inline token trees (e.g. image alt text), which
+    is needed for `markdown-it-py < 4.3.0` and nested images on all
+    versions.
+    """
+    for inline_token in state.tokens:
+        if inline_token.type == "inline" and inline_token.children:
+            for child in inline_token.children:
+                if child.children:
+                    child.children = _join_text_tokens(child.children)
 
 
 def build_mdit(
@@ -30,6 +60,9 @@ def build_mdit(
     from markdown_it import MarkdownIt
 
     mdit = MarkdownIt(renderer_cls=renderer_cls)
+    mdit.core.ruler.before(
+        "text_join", "mdformat_image_text_join", _join_nested_text_tokens
+    )
     mdit.options["mdformat"] = mdformat_opts
     # store reference labels in link/image tokens
     mdit.options["store_labels"] = True

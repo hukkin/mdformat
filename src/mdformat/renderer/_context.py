@@ -111,49 +111,62 @@ def softbreak(node: RenderTreeNode, context: RenderContext) -> str:
     return "\n"
 
 
+def _escape_text(
+    raw: str,
+    context: RenderContext,
+    *,
+    in_paragraph: bool,
+    before_link: bool = False,
+) -> str:
+    # Convert tabs to spaces
+    escaped = raw.replace("\t", " ")
+    # Reduce tabs and spaces to one space
+    escaped = re.sub(" {2,}", " ", escaped)
+
+    # Escape backslash to prevent it from making unintended escapes.
+    # This escape has to be first, else we start multiplying backslashes.
+    escaped = escaped.replace("\\", "\\\\")
+
+    escaped = escape_asterisk_emphasis(escaped)  # Escape emphasis/strong marker.
+    escaped = escape_underscore_emphasis(escaped)  # Escape emphasis/strong marker.
+    # Escape link label and link ref enclosures
+    escaped = escape_square_brackets(escaped, context.env["used_refs"])
+    escaped = escape_less_than_sign(escaped)  # Escape URI enclosure and HTML.
+    escaped = escaped.replace("`", "\\`")  # Escape code span marker
+
+    # Escape "&" if it starts a sequence that can be interpreted as
+    # a character reference.
+    escaped = re_char_reference().sub(r"\\\g<0>", escaped)
+
+    # The parser can give us consecutive newlines which can break
+    # the markdown structure. Replace two or more consecutive newlines
+    # with newline character's decimal reference.
+    escaped = escaped.replace("\n\n", "&#10;&#10;")
+
+    # If the last character is a "!" and the token next up is a link, we
+    # have to escape the "!" or else the link will be interpreted as image.
+    if before_link and escaped.endswith("!"):
+        escaped = escaped[:-1] + "\\!"
+
+    if context.do_wrap and in_paragraph:
+        escaped = re.sub(r"[ \t\n]+", WRAP_POINT, escaped)
+
+    return escaped
+
+
 def text(node: RenderTreeNode, context: RenderContext) -> str:
     """Process a text token.
 
     Text should always be a child of an inline token. An inline token
     should always be enclosed by a heading or a paragraph.
     """
-    text = node.content
-
-    # Convert tabs to spaces
-    text = text.replace("\t", " ")
-    # Reduce tabs and spaces to one space
-    text = re.sub(" {2,}", " ", text)
-
-    # Escape backslash to prevent it from making unintended escapes.
-    # This escape has to be first, else we start multiplying backslashes.
-    text = text.replace("\\", "\\\\")
-
-    text = escape_asterisk_emphasis(text)  # Escape emphasis/strong marker.
-    text = escape_underscore_emphasis(text)  # Escape emphasis/strong marker.
-    # Escape link label and link ref enclosures
-    text = escape_square_brackets(text, context.env["used_refs"])
-    text = escape_less_than_sign(text)  # Escape URI enclosure and HTML.
-    text = text.replace("`", "\\`")  # Escape code span marker
-
-    # Escape "&" if it starts a sequence that can be interpreted as
-    # a character reference.
-    text = re_char_reference().sub(r"\\\g<0>", text)
-
-    # The parser can give us consecutive newlines which can break
-    # the markdown structure. Replace two or more consecutive newlines
-    # with newline character's decimal reference.
-    text = text.replace("\n\n", "&#10;&#10;")
-
-    # If the last character is a "!" and the token next up is a link, we
-    # have to escape the "!" or else the link will be interpreted as image.
     next_sibling = node.next_sibling
-    if text.endswith("!") and next_sibling and next_sibling.type == "link":
-        text = text[:-1] + "\\!"
-
-    if context.do_wrap and _in_block("paragraph", node):
-        text = re.sub(r"[ \t\n]+", WRAP_POINT, text)
-
-    return text
+    return _escape_text(
+        node.content,
+        context,
+        in_paragraph=_in_block("paragraph", node),
+        before_link=bool(next_sibling and next_sibling.type == "link"),
+    )
 
 
 def fence(node: RenderTreeNode, context: RenderContext) -> str:
@@ -228,18 +241,41 @@ def _render_inline_as_text(node: RenderTreeNode, context: RenderContext) -> str:
     Don't try to use it! Spec requires to show `alt` content with
     stripped markup, instead of simple escaping.
     """
+    in_paragraph = _in_block("paragraph", node)
+    parts: list[str] = []
+    raw_buf: list[str] = []
 
-    def text_renderer(node: RenderTreeNode, context: RenderContext) -> str:
-        return node.content
+    def flush(*, before_link: bool = False) -> None:
+        if raw_buf:
+            parts.append(
+                _escape_text(
+                    "".join(raw_buf),
+                    context,
+                    in_paragraph=in_paragraph,
+                    before_link=before_link,
+                )
+            )
+            raw_buf.clear()
 
-    def image_renderer(node: RenderTreeNode, context: RenderContext) -> str:
-        return _render_inline_as_text(node, context)
+    def walk(parent: RenderTreeNode) -> None:
+        for child in parent.children:
+            if child.type in ("text", "text_special"):
+                raw_buf.append(child.content)
+            elif child.type == "link":
+                flush(before_link=True)
+                parts.append(link(child, inline_context))
+            elif child.type == "softbreak":
+                flush()
+                parts.append(softbreak(child, context))
+            else:
+                walk(child)
 
     inline_renderers: Mapping[str, Render] = defaultdict(
         lambda: make_render_children(""),
         {
-            "text": text_renderer,
-            "image": image_renderer,
+            "text": text,
+            "text_special": text,
+            "image": _render_inline_as_text,
             "link": link,
             "softbreak": softbreak,
         },
@@ -247,7 +283,9 @@ def _render_inline_as_text(node: RenderTreeNode, context: RenderContext) -> str:
     inline_context = RenderContext(
         inline_renderers, context.postprocessors, context.options, context.env
     )
-    return make_render_children("")(node, inline_context)
+    walk(node)
+    flush()
+    return "".join(parts)
 
 
 def link(node: RenderTreeNode, context: RenderContext) -> str:

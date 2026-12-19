@@ -512,3 +512,34 @@ def test_no_extensions(tmp_path, monkeypatch):
     file_path.write_text(original_md)
     assert run((str(file_path), "--no-extensions")) == 0
     assert file_path.read_text() == original_md
+
+
+@pytest.mark.parametrize(
+    "unformatted,expected",
+    [
+        (r"![\*x\*](/u)" + "\n", r"![\*x\*](/u)" + "\n"),
+        (r"![a \* b](/u)" + "\n", "![a * b](/u)\n"),
+        ("![a &amp; b](/u)\n", "![a & b](/u)\n"),
+        (r"![C:\Python26](/u)" + "\n", r"![C:\\Python26](/u)" + "\n"),
+        (r"![\_x\_](/u)" + "\n", r"![\_x\_](/u)" + "\n"),
+        (r"![\`x\`](/u)" + "\n", r"![\`x\`](/u)" + "\n"),
+        (r"![![\*x\*](/1)](/2)" + "\n", r"![\*x\*](/2)" + "\n"),
+        ("![*a*_*b*](/u)\n", "![a_b](/u)\n"),
+        ("![&*amp*;](/u)\n", r"![\&amp;](/u)" + "\n"),
+        ("![foo [*bar*](/url)](/url2)\n", "![foo [bar](/url)](/url2)\n"),
+    ],
+)
+def test_image_alt_escapes_and_entities_idempotent(
+    capfd, patch_stdin, unformatted, expected
+):
+    """Escaped punctuation and entities in image alt text stay literal and
+    idempotent across repeated CLI runs."""
+    patch_stdin(unformatted)
+    assert run(("-",)) == 0
+    first_out = capfd.readouterr().out
+    assert first_out == expected
+
+    patch_stdin(first_out)
+    assert run(("-",)) == 0
+    second_out = capfd.readouterr().out
+    assert second_out == first_out
