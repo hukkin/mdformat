@@ -52,6 +52,9 @@ def test_render_inline_as_text_preserves_text_special():
     )
     node = RenderTreeNode([img_token]).children[0]
     ctx = RenderContext(
-        renderers=DEFAULT_RENDERERS, postprocessors={}, options={}, env={}
+        renderers=DEFAULT_RENDERERS,
+        postprocessors={},
+        options={},
+        env={"used_refs": set()},
     )
     assert _render_inline_as_text(node, ctx) == "a * b & c"
