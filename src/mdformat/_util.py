@@ -78,7 +78,12 @@ def is_md_equal(
     html_texts = {}
     mdit = build_mdit(RendererHTML, mdformat_opts=options, extensions=extensions)
     for key, text in [("md1", md1), ("md2", md2)]:
-        html = mdit.render(text)
+        env: dict[str, Any] = {}
+        tokens = mdit.parse(text, env)
+        for token in tokens:
+            if token.type in {"fence", "code_block"}:
+                token.content = token.content.removesuffix("\n") or token.content
+        html = mdit.renderer.render(tokens, mdit.options, env)
 
         # Remove codeblocks because code formatter plugins do arbitrary changes.
         if codeformatters:
