@@ -1,3 +1,5 @@
+import pytest
+
 from mdformat._util import is_md_equal
 
 
@@ -48,3 +50,10 @@ console.log()
 """
     assert not is_md_equal(md1, md2)
     assert not is_md_equal(md1, md2, codeformatters=("js",))
+
+
+@pytest.mark.parametrize("whitespace", [" ", "\t"])
+def test_is_md_equal__raw_html_code_trailing_whitespace(whitespace):
+    md1 = f"<pre><code>x{whitespace}</code></pre>"
+    md2 = "<pre><code>x</code></pre>"
+    assert not is_md_equal(md1, md2)

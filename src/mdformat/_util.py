@@ -78,7 +78,12 @@ def is_md_equal(
     html_texts = {}
     mdit = build_mdit(RendererHTML, mdformat_opts=options, extensions=extensions)
     for key, text in [("md1", md1), ("md2", md2)]:
-        html = mdit.render(text)
+        env: dict[str, Any] = {}
+        tokens = mdit.parse(text, env)
+        for token in tokens:
+            if token.type == "fence" and token.content:
+                token.content = token.content.removesuffix("\n") + "\n"
+        html = mdit.renderer.render(tokens, mdit.options, env)
 
         # Remove codeblocks because code formatter plugins do arbitrary changes.
         if codeformatters:
@@ -97,7 +102,6 @@ def is_md_equal(
         # Strip insignificant paragraph leading/trailing whitespace
         html = html.replace("<p> ", "<p>")
         html = html.replace(" </p>", "</p>")
-        html = html.replace(" </code></pre>", "</code></pre>")
 
         # Also remove whitespace preceding opening tags, and trailing
         # closing tags, so that we can safely remove empty paragraphs
