@@ -81,8 +81,8 @@ def is_md_equal(
         env: dict[str, Any] = {}
         tokens = mdit.parse(text, env)
         for token in tokens:
-            if token.type == "fence" and token.content:
-                token.content = token.content.removesuffix("\n") + "\n"
+            if token.type in {"fence", "code_block"}:
+                token.content = token.content.removesuffix("\n") or token.content
         html = mdit.renderer.render(tokens, mdit.options, env)
 
         # Remove codeblocks because code formatter plugins do arbitrary changes.

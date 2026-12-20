@@ -57,3 +57,10 @@ def test_is_md_equal__raw_html_code_trailing_whitespace(whitespace):
     md1 = f"<pre><code>x{whitespace}</code></pre>"
     md2 = "<pre><code>x</code></pre>"
     assert not is_md_equal(md1, md2)
+
+
+@pytest.mark.parametrize("whitespace", [" ", "\t"])
+def test_is_md_equal__unclosed_fence_trailing_whitespace(whitespace):
+    fence = "```\nx"
+    assert not is_md_equal(fence + whitespace, fence)
+    assert is_md_equal(fence + whitespace, f"{fence}{whitespace}\n```\n")
