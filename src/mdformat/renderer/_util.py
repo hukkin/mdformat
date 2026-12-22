@@ -6,6 +6,8 @@ import html.entities
 import re
 from typing import TYPE_CHECKING
 
+from markdown_it.helpers import parseLinkDestination
+
 from mdformat import codepoints
 
 if TYPE_CHECKING:
@@ -74,8 +76,14 @@ def longest_consecutive_sequence(seq: str, char: str) -> int:
 
 def maybe_add_link_brackets(link: str) -> str:
     """Surround URI with brackets if required by spec."""
-    if not link or (codepoints.ASCII_CTRL | {" ", "(", ")"}).intersection(link):
+    if not link or (codepoints.ASCII_CTRL | {" "}).intersection(link):
         return "<" + link + ">"
+    if "(" in link or ")" in link:
+        # Check that the parser accepts the entire bare destination. A closing
+        # parenthesis without a matching opener can end it early.
+        destination = parseLinkDestination(link, 0, len(link))
+        if not destination.ok or destination.pos != len(link):
+            return "<" + link + ">"
     return link
 
 
