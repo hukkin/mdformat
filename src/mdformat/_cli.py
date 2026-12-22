@@ -369,10 +369,10 @@ def is_excluded(  # pragma: >=3.13 cover
 ) -> bool:
     """Return whether *path* matches a config or command line exclude pattern.
 
-    Config patterns are relative to the config file and command line patterns
-    are relative to the working directory, so both lists are checked against
-    their own root. Command line patterns add to the config instead of
-    replacing it.
+    Config patterns are relative to the config file and command line
+    patterns are relative to the working directory, so both lists are
+    checked against their own root. Command line patterns add to the
+    config instead of replacing it.
     """
     if not path:
         return False
