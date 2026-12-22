@@ -130,6 +130,28 @@ references:
 [ref2]: link3 "title"
 .
 
+Inline destinations with balanced parentheses
+.
+[![Build status](https://example.com/build%20(GPUs)?branch=main)](https://example.com/build)
+
+[Nested](<https://example.com/a(b(c))> "Title")
+.
+[![Build status](https://example.com/build%20(GPUs)?branch=main)](https://example.com/build)
+
+[Nested](https://example.com/a(b(c)) "Title")
+.
+
+Inline destinations with unbalanced parentheses
+.
+[Opening](<https://example.com/a(b>)
+
+![Closing](<https://example.com/a)b(c>)
+.
+[Opening](<https://example.com/a(b>)
+
+![Closing](<https://example.com/a)b(c>)
+.
+
 thematic breaks
 .
 something something
