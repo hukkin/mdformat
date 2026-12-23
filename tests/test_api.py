@@ -25,6 +25,22 @@ def test_fmt_file(tmp_path):
     assert file_path.read_text() == FORMATTED_MARKDOWN
 
 
+def test_fmt_file__check_unformatted(tmp_path):
+    file_path = tmp_path / "test_markdown.md"
+    file_path.write_text(UNFORMATTED_MARKDOWN)
+    with pytest.raises(ValueError) as exc_info:
+        mdformat.file(file_path, options={"check": True})
+    assert "is not formatted" in str(exc_info.value)
+    assert file_path.read_text() == UNFORMATTED_MARKDOWN
+
+
+def test_fmt_file__check_formatted(tmp_path):
+    file_path = tmp_path / "test_markdown.md"
+    file_path.write_text(FORMATTED_MARKDOWN)
+    mdformat.file(file_path, options={"check": True})
+    assert file_path.read_text() == FORMATTED_MARKDOWN
+
+
 def test_fmt_file__invalid_filename():
     with pytest.raises(ValueError) as exc_info:
         mdformat.file("this is not a valid filepath?`=|><@{[]\\/,.%¤#'")
