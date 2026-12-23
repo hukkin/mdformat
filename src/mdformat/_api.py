@@ -72,5 +72,9 @@ def file(
         original_md, options.get("end_of_line", DEFAULT_OPTS["end_of_line"])
     )
     formatted_md = formatted_md.replace("\n", newline)
+    if options.get("check"):
+        if formatted_md != original_md:
+            raise ValueError(f'File "{f}" is not formatted.')
+        return
     if formatted_md != original_md:
         f.write_bytes(formatted_md.encode())
