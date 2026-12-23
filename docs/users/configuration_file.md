@@ -7,6 +7,7 @@ and searching up the file tree until a config file is (or isn't) found.
 When formatting standard input stream, resolution will be started from current working directory.
 
 Command line interface arguments take precedence over the configuration file.
+The exception is `--exclude`, which adds to the `exclude` patterns of the configuration file.
 
 ## Example configuration
 
@@ -42,8 +43,9 @@ Unix-style glob patterns are supported, see
 for syntax definition.
 
 Glob patterns are matched against relative paths.
-If `--exclude` is used on the command line, the paths are relative to current working directory.
-Else the paths are relative to the parent directory of the file's `.mdformat.toml`.
+For `--exclude` patterns on the command line, the paths are relative to current working directory.
+For `exclude` patterns in the configuration file, the paths are relative to the parent directory of the file's `.mdformat.toml`.
+Both lists apply when both are given.
 
 Only files (recursively) contained by the base directory can be excluded.
 
