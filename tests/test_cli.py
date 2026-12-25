@@ -426,10 +426,12 @@ def test_exclude(tmp_path):
     sys.version_info < (3, 13), reason="'exclude' only possible on 3.13+"
 )
 def test_exclude_cli_patterns_add_to_config(tmp_path):
-    (tmp_path / ".mdformat.toml").write_text("exclude = ['vendor/**']")
-    vendor_file = tmp_path / "vendor" / "file.md"
-    modules_file = tmp_path / "node_modules" / "file.md"
-    other_file = tmp_path / "other.md"
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".mdformat.toml").write_text("exclude = ['vendor/**']")
+    vendor_file = project / "vendor" / "file.md"
+    modules_file = project / "node_modules" / "file.md"
+    other_file = project / "other.md"
     vendor_file.parent.mkdir()
     modules_file.parent.mkdir()
     for path in (vendor_file, modules_file, other_file):
@@ -439,7 +441,7 @@ def test_exclude_cli_patterns_add_to_config(tmp_path):
         ret = run(
             [
                 "--exclude",
-                "node_modules/**",
+                "project/node_modules/**",
                 str(vendor_file),
                 str(modules_file),
                 str(other_file),
