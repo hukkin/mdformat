@@ -239,6 +239,9 @@ def _render_inline_as_text(node: RenderTreeNode, context: RenderContext) -> str:
         lambda: make_render_children(""),
         {
             "text": text_renderer,
+            "text_special": text_renderer,
+            # Code spans have no children. Their content is the alt text.
+            "code_inline": text_renderer,
             "image": image_renderer,
             "link": link,
             "softbreak": softbreak,
